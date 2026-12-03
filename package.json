@@ -30,7 +30,7 @@
   },
   "homepage": "https://github.com/data-fair/processing-sirene#readme",
   "dependencies": {
-    "csv-parse": "^5.6.0",
+    "csv-parse": "^7.0.2",
     "csv-stringify": "^6.5.2"
   },
   "devDependencies": {
