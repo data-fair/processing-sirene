@@ -3,3 +3,4 @@ node_modules/
 .type/
 *.tgz
 data/
+clean-nd-*.ndjson.gz

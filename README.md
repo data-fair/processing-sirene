@@ -81,5 +81,6 @@ DATA_FAIR_API_KEY=... MAX_LINES=10 node scripts/clean-nd.ts
 DATA_FAIR_API_KEY=... node scripts/clean-nd.ts
 ```
 
-`--dry-run` counts the lines to clean, column by column. `MAX_LINES` stops after this number of cleaned
-lines, `BULK_SIZE` sets the lines per bulk (default 1000). `DATA_FAIR_URL` and `DATASET_ID` as above.
+`--dry-run` counts the lines to clean, column by column. Before each bulk, the siret and the emptied columns are appended to
+`BACKUP_FILE` (default `clean-nd-<DATASET_ID>.ndjson.gz` in the current directory, read with `zcat`). `MAX_LINES` stops after this number of cleaned
+lines, `BULK_SIZE` sets the lines per bulk (default 2500, sent without waiting for the indexing). `CONCURRENCY` sets the bulks sent at the same time (default 1, parallel bulks can be rejected by data-fair). `DATA_FAIR_URL` and `DATASET_ID` as above.
