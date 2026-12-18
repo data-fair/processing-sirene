@@ -42,3 +42,21 @@ and indexes every line of a bulk, about 23 s per 1000 lines). `DATA_FAIR_URL` (d
 
 A list of sirets (for instance found in the INSEE stock files) can be read instead of a window:
 `SIRETS_FILE=sirets.txt` (one siret per line) replaces `FROM` and `TO`.
+
+## Cleaning of the masked values
+
+The INSEE replaces the values masked by the partial diffusion (`P` in `statutDiffusionEtablissement` or
+`statutDiffusionUniteLegale`) with `[ND]`. The processing sends them empty; the two status columns tell
+whether an empty value is masked. The lines loaded before keep `[ND]` until the INSEE updates the
+establishment: `scripts/clean-nd.ts` patches only the lines that still hold a `[ND]` value, so the rest of
+the dataset is not indexed again. Run it after the release of the processing, it can be stopped and run
+again at any time:
+
+```
+node scripts/clean-nd.ts --dry-run
+DATA_FAIR_API_KEY=... MAX_LINES=10 node scripts/clean-nd.ts
+DATA_FAIR_API_KEY=... node scripts/clean-nd.ts
+```
+
+`--dry-run` counts the lines to clean, column by column. `MAX_LINES` stops after this number of cleaned
+lines, `BULK_SIZE` sets the lines per bulk (default 1000). `DATA_FAIR_URL` and `DATASET_ID` as above.

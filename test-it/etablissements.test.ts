@@ -29,6 +29,22 @@ describe('etablissements utils', () => {
     assert.ok(etab.categorieJuridiqueUniteLegaleLibelle)
   })
 
+  it('should empty the values masked by the partial diffusion', async () => {
+    const etab: Etablissement = {
+      siret: '48466217600011',
+      statutDiffusionEtablissement: 'P',
+      uniteLegale: { categorieJuridiqueUniteLegale: '1000', statutDiffusionUniteLegale: 'P', nomUniteLegale: '[ND]', denominationUniteLegale: '[ND]' },
+      adresseEtablissement: { numeroVoieEtablissement: '[ND]', libelleCommuneEtablissement: 'CASTELJALOUX' },
+      periodesEtablissement: [{ dateFin: null, enseigne1Etablissement: '[ND]' }]
+    }
+    await prepareEtablissement(etab, loadReferences(), { error: async (msg: string) => { throw new Error(msg) } })
+    for (const key of ['nomUniteLegale', 'denominationUniteLegale', 'numeroVoieEtablissement', 'enseigne1Etablissement']) assert.equal(etab[key], null)
+    assert.equal(etab.libelleCommuneEtablissement, 'CASTELJALOUX')
+    assert.equal(etab.statutDiffusionUniteLegale, 'P')
+    const csv = zlib.gunzipSync(toBulkBody([etab])).toString()
+    assert.ok(!csv.includes('[ND]'))
+  })
+
   it('should build a gzipped CSV body restricted to the dataset columns', () => {
     const csv = zlib.gunzipSync(toBulkBody([{ siret: '1', siren: '2', unknownColumn: 'x' }])).toString()
     const [header, line] = csv.trim().split('\n')

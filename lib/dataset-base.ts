@@ -7,7 +7,7 @@
 export default {
   isRest: true,
   title: 'Sirene',
-  description: "Base Sirene des entreprises et de leurs établissements, constituée à partir de l'[API Sirene 3.11](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f) de l'Insee.\n\nChaque ligne correspond à un **établissement** (clé `siret`), enrichi des informations de l'unité légale (`siren`) dont il dépend. Le jeu couvre les établissements actifs comme fermés et les unités légales actives comme cessées, soit l'ensemble du répertoire Sirene depuis 1973.\n\n### Mise à jour\nLe jeu est alimenté quotidiennement à partir de l'API Sirene, et non des fichiers stock mensuels.\n\n### Colonnes ajoutées au-delà de l'API Sirene\n* les libellés de la nomenclature des catégories juridiques, aux niveaux 1, 2 et 3 ;\n* les codes et libellés de la NAF rév. 2 aux niveaux 1 à 5 pour l'activité principale de l'établissement ;\n* les coordonnées géographiques de l'établissement et son rattachement administratif (EPCI, arrondissement, département, région), issus d'extensions.\n\n### Diffusion partielle et données à caractère personnel\nLa base Sirene contient des données à caractère personnel. Son traitement relève notamment du [RGPD](https://www.cnil.fr/fr/reglement-europeen-protection-donnees) et de la [loi Informatique et Libertés](https://www.cnil.fr/fr/la-loi-informatique-et-libertes).\n\nLes unités légales et les établissements dont le statut de diffusion (`statutDiffusionUniteLegale`, `statutDiffusionEtablissement`) vaut `P` font l'objet d'une diffusion partielle consécutive à une demande d'opposition : leurs informations d'identification de personne physique ainsi que leurs éléments de localisation — hormis la commune — sont remplacés par la valeur `[ND]` (non diffusée). Selon votre usage du jeu de données, il est de votre responsabilité de tenir compte du statut de diffusion le plus récent de chaque personne physique.\n\nDepuis le 21 mars 2023, la modalité « N » (non diffusible) n'existe plus : les unités antérieurement non diffusibles ont été basculées en « P ».\n\n### Documentation des variables\n* [Variables de l'unité légale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2)\n* [Variables de l'établissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7)\n* [Documentation complète de l'API Sirene](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc)",
+  description: "Base Sirene des entreprises et de leurs établissements, constituée à partir de l'[API Sirene 3.11](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f) de l'Insee.\n\nChaque ligne correspond à un **établissement** (clé `siret`), enrichi des informations de l'unité légale (`siren`) dont il dépend. Le jeu couvre les établissements actifs comme fermés et les unités légales actives comme cessées, soit l'ensemble du répertoire Sirene depuis 1973.\n\n### Mise à jour\nLe jeu est alimenté quotidiennement à partir de l'API Sirene, et non des fichiers stock mensuels.\n\n### Colonnes ajoutées au-delà de l'API Sirene\n* les libellés de la nomenclature des catégories juridiques, aux niveaux 1, 2 et 3 ;\n* les codes et libellés de la NAF rév. 2 aux niveaux 1 à 5 pour l'activité principale de l'établissement ;\n* les coordonnées géographiques de l'établissement et son rattachement administratif (EPCI, arrondissement, département, région), issus d'extensions.\n\n### Diffusion partielle et données à caractère personnel\nLa base Sirene contient des données à caractère personnel. Son traitement relève notamment du [RGPD](https://www.cnil.fr/fr/reglement-europeen-protection-donnees) et de la [loi Informatique et Libertés](https://www.cnil.fr/fr/la-loi-informatique-et-libertes).\n\nLes unités légales et les établissements dont le statut de diffusion (`statutDiffusionUniteLegale`, `statutDiffusionEtablissement`) vaut `P` font l'objet d'une diffusion partielle consécutive à une demande d'opposition : leurs informations d'identification de personne physique ainsi que leurs éléments de localisation, hormis la commune, ne sont pas diffusés. L'Insee les remplace par la valeur `[ND]`, laissée vide dans ce jeu de données : une valeur vide sur une unité en diffusion partielle peut donc être masquée. Selon votre usage du jeu de données, il est de votre responsabilité de tenir compte du statut de diffusion le plus récent de chaque personne physique.\n\nDepuis le 21 mars 2023, la modalité « N » (non diffusible) n'existe plus : les unités antérieurement non diffusibles ont été basculées en « P ».\n\n### Documentation des variables\n* [Variables de l'unité légale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2)\n* [Variables de l'établissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7)\n* [Documentation complète de l'API Sirene](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc)",
   keywords: [
     'Sirene',
     'SIREN',
@@ -102,7 +102,7 @@ export default {
         textStandard: false,
         values: false
       },
-      description: "Première ligne d'enseigne de l'établissement.\n\nLes trois variables `enseigne1Etablissement`, `enseigne2Etablissement` et `enseigne3Etablissement` contiennent la ou les enseignes de l'établissement. L'enseigne identifie l'emplacement ou le local dans lequel est exercée l'activité. Elle est facultative : un établissement peut posséder une enseigne, plusieurs enseignes ou aucune. Si l'enseigne 1 est vide, les deux autres le sont aussi ; si l'enseigne 2 est vide, l'enseigne 3 l'est aussi.\n\nDeux cas de figure coexistent : soit les 3 champs correspondent à 3 enseignes bien distinctes, soit ils correspondent au découpage sur 50 caractères d'une enseigne unique déclarée sur un seul champ dans la liasse.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : enseigne1Etablissement, enseigne2Etablissement, enseigne3Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#enseigne1etablissement-enseigne2etablissement-enseigne3etablissement)",
+      description: "Première ligne d'enseigne de l'établissement.\n\nLes trois variables `enseigne1Etablissement`, `enseigne2Etablissement` et `enseigne3Etablissement` contiennent la ou les enseignes de l'établissement. L'enseigne identifie l'emplacement ou le local dans lequel est exercée l'activité. Elle est facultative : un établissement peut posséder une enseigne, plusieurs enseignes ou aucune. Si l'enseigne 1 est vide, les deux autres le sont aussi ; si l'enseigne 2 est vide, l'enseigne 3 l'est aussi.\n\nDeux cas de figure coexistent : soit les 3 champs correspondent à 3 enseignes bien distinctes, soit ils correspondent au découpage sur 50 caractères d'une enseigne unique déclarée sur un seul champ dans la liasse.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : enseigne1Etablissement, enseigne2Etablissement, enseigne3Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#enseigne1etablissement-enseigne2etablissement-enseigne3etablissement)",
       title: "Première ligne d'enseigne de l'établissement",
       'x-group': "Identification de l'établissement"
     },
@@ -115,7 +115,7 @@ export default {
         textStandard: false,
         values: false
       },
-      description: "Deuxième ligne d'enseigne de l'établissement.\n\nSelon les cas, il s'agit d'une seconde enseigne distincte ou de la suite de `enseigne1Etablissement`, chaque champ étant limité à 50 caractères. Cette ligne est vide si `enseigne1Etablissement` l'est.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : enseigne1Etablissement, enseigne2Etablissement, enseigne3Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#enseigne1etablissement-enseigne2etablissement-enseigne3etablissement)",
+      description: "Deuxième ligne d'enseigne de l'établissement.\n\nSelon les cas, il s'agit d'une seconde enseigne distincte ou de la suite de `enseigne1Etablissement`, chaque champ étant limité à 50 caractères. Cette ligne est vide si `enseigne1Etablissement` l'est.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : enseigne1Etablissement, enseigne2Etablissement, enseigne3Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#enseigne1etablissement-enseigne2etablissement-enseigne3etablissement)",
       title: "Deuxième ligne d'enseigne de l'établissement",
       'x-group': "Identification de l'établissement"
     },
@@ -128,7 +128,7 @@ export default {
         textStandard: false,
         values: false
       },
-      description: "Troisième ligne d'enseigne de l'établissement.\n\nSelon les cas, il s'agit d'une troisième enseigne distincte ou de la suite de `enseigne2Etablissement`, chaque champ étant limité à 50 caractères. Cette ligne est vide si `enseigne2Etablissement` l'est.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : enseigne1Etablissement, enseigne2Etablissement, enseigne3Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#enseigne1etablissement-enseigne2etablissement-enseigne3etablissement)",
+      description: "Troisième ligne d'enseigne de l'établissement.\n\nSelon les cas, il s'agit d'une troisième enseigne distincte ou de la suite de `enseigne2Etablissement`, chaque champ étant limité à 50 caractères. Cette ligne est vide si `enseigne2Etablissement` l'est.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : enseigne1Etablissement, enseigne2Etablissement, enseigne3Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#enseigne1etablissement-enseigne2etablissement-enseigne3etablissement)",
       title: "Troisième ligne d'enseigne de l'établissement",
       'x-group': "Identification de l'établissement"
     },
@@ -139,7 +139,7 @@ export default {
         textAgg: false,
         textStandard: false
       },
-      description: "Nom sous lequel l'établissement est connu du grand public (nom commercial de l'établissement).\n\nCet élément facultatif d'identification est enregistré au niveau de l'établissement depuis l'application de la norme d'échanges CFE de 2008. Avant cette norme, le nom commercial était enregistré au niveau de l'unité légale sur trois champs (`denominationUsuelle1UniteLegale` à `denominationUsuelle3UniteLegale`), non repris dans ce jeu de données.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : denominationUsuelleEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#denominationusuelleetablissement)",
+      description: "Nom sous lequel l'établissement est connu du grand public (nom commercial de l'établissement).\n\nCet élément facultatif d'identification est enregistré au niveau de l'établissement depuis l'application de la norme d'échanges CFE de 2008. Avant cette norme, le nom commercial était enregistré au niveau de l'unité légale sur trois champs (`denominationUsuelle1UniteLegale` à `denominationUsuelle3UniteLegale`), non repris dans ce jeu de données.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : denominationUsuelleEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#denominationusuelleetablissement)",
       title: "Dénomination usuelle de l'établissement",
       'x-group': "Identification de l'établissement"
     },
@@ -170,7 +170,7 @@ export default {
         textStandard: false,
         values: false
       },
-      description: "Statut de diffusion de l'établissement.\n\nTous les établissements diffusibles ont le statut de diffusion à « O ». Les établissements ayant fait l'objet d'une demande d'opposition ont le statut « P » : leurs données de localisation — hormis la commune — sont remplacées par la valeur `[ND]` (non diffusée), ainsi que, pour les personnes physiques, leurs enseignes et leur dénomination usuelle.\n\nDepuis le 21 mars 2023, la modalité « N » (non diffusible) n'existe plus : les unités concernées ont été basculées en « P ».\n\n[Documentation Insee : statutDiffusionEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#statutdiffusionetablissement)",
+      description: "Statut de diffusion de l'établissement.\n\nTous les établissements diffusibles ont le statut de diffusion à « O ». Les établissements ayant fait l'objet d'une demande d'opposition ont le statut « P » : leurs données de localisation, hormis la commune, ne sont pas diffusées, ainsi que, pour les personnes physiques, leurs enseignes et leur dénomination usuelle. L'Insee les remplace par la valeur `[ND]`, laissée vide dans ce jeu de données.\n\nDepuis le 21 mars 2023, la modalité « N » (non diffusible) n'existe plus : les unités concernées ont été basculées en « P ».\n\n[Documentation Insee : statutDiffusionEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#statutdiffusionetablissement)",
       'x-labels': {
         O: 'Établissement diffusible',
         P: 'Établissement en diffusion partielle'
@@ -454,7 +454,7 @@ export default {
     {
       key: 'numeroVoieEtablissement',
       type: 'string',
-      description: "Numéro dans la voie, élément constitutif de l'adresse. La variable est facultative.\n\nSi l'adresse englobe plusieurs numéros dans la voie (5-7, 5 à 7…), l'information complète figure en complément d'adresse et le premier des numéros (5 dans l'exemple) est porté dans `numeroVoieEtablissement`.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : numeroVoieEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#numerovoieetablissement)",
+      description: "Numéro dans la voie, élément constitutif de l'adresse. La variable est facultative.\n\nSi l'adresse englobe plusieurs numéros dans la voie (5-7, 5 à 7…), l'information complète figure en complément d'adresse et le premier des numéros (5 dans l'exemple) est porté dans `numeroVoieEtablissement`.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : numeroVoieEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#numerovoieetablissement)",
       title: 'Numéro de voie',
       'x-refersTo': 'http://www.ontotext.com/proton/protonext#StreetNumber',
       'x-capabilities': {
@@ -471,7 +471,7 @@ export default {
       'x-capabilities': {
         textAgg: false
       },
-      description: "Indice de répétition du numéro dans la voie (B pour Bis, T pour Ter, lettres ou chiffres pour identifier différents bâtiments à une même adresse…).\n\nCette variable facultative est un élément constitutif de l'adresse ; elle est généralement associée à `numeroVoieEtablissement`.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : indiceRepetitionEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#indicerepetitionetablissement)",
+      description: "Indice de répétition du numéro dans la voie (B pour Bis, T pour Ter, lettres ou chiffres pour identifier différents bâtiments à une même adresse…).\n\nCette variable facultative est un élément constitutif de l'adresse ; elle est généralement associée à `numeroVoieEtablissement`.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : indiceRepetitionEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#indicerepetitionetablissement)",
       title: 'Indice de répétition dans la voie',
       'x-group': "Adresse de l'établissement"
     },
@@ -485,7 +485,7 @@ export default {
         textStandard: false,
         values: false
       },
-      description: "Type de voie de l'adresse, élément constitutif de l'adresse. La variable est facultative.\n\nLes abréviations anciennes issues du répertoire Sirene 3 (`RUE`, `AV`, `BD`…) cohabitent avec les nouveaux libellés en clair issus de la Base Adresse Nationale (`RUE`, `AVENUE`, `BOULEVARD`…). Les libellés ci-dessous ne couvrent que les abréviations anciennes ; les valeurs issues de la BAN se lisent directement.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : typeVoieEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#typevoieetablissement)",
+      description: "Type de voie de l'adresse, élément constitutif de l'adresse. La variable est facultative.\n\nLes abréviations anciennes issues du répertoire Sirene 3 (`RUE`, `AV`, `BD`…) cohabitent avec les nouveaux libellés en clair issus de la Base Adresse Nationale (`RUE`, `AVENUE`, `BOULEVARD`…). Les libellés ci-dessous ne couvrent que les abréviations anciennes ; les valeurs issues de la BAN se lisent directement.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : typeVoieEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#typevoieetablissement)",
       title: 'Type de voie',
       'x-labels': {
         ACH: 'Ancien chemin',
@@ -596,7 +596,7 @@ export default {
         textStandard: false,
         values: false
       },
-      description: "Libellé de la voie de localisation de l'établissement, élément constitutif de l'adresse.\n\nCette variable est facultative : elle n'est pas toujours renseignée, en particulier dans les petites communes.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : libelleVoieEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#libellevoieetablissement)",
+      description: "Libellé de la voie de localisation de l'établissement, élément constitutif de l'adresse.\n\nCette variable est facultative : elle n'est pas toujours renseignée, en particulier dans les petites communes.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : libelleVoieEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#libellevoieetablissement)",
       title: 'Libellé de voie',
       'x-refersTo': 'http://schema.org/streetAddress',
       'x-group': "Adresse de l'établissement"
@@ -610,7 +610,7 @@ export default {
         textStandard: false,
         values: false
       },
-      description: "Complément d'adresse de l'établissement, élément constitutif de l'adresse.\n\nVariable facultative qui précise l'adresse avec :\n\n- une indication d'étage, d'appartement, de porte, de n° de boîte à lettres ;\n- la désignation d'un bâtiment, d'un escalier, d'une entrée, d'un bloc ;\n- le nom d'une résidence, d'un ensemble…\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : complementAdresseEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#complementadresseetablissement)",
+      description: "Complément d'adresse de l'établissement, élément constitutif de l'adresse.\n\nVariable facultative qui précise l'adresse avec :\n\n- une indication d'étage, d'appartement, de porte, de n° de boîte à lettres ;\n- la désignation d'un bâtiment, d'un escalier, d'une entrée, d'un bloc ;\n- le nom d'une résidence, d'un ensemble…\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : complementAdresseEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#complementadresseetablissement)",
       title: "Complément d'adresse",
       'x-group': "Adresse de l'établissement"
     },
@@ -623,14 +623,14 @@ export default {
         textStandard: false,
         values: false
       },
-      description: "Distribution spéciale de l'établissement : éléments particuliers qui accompagnent une adresse de distribution spéciale (BP pour boîte postale, TSA pour tri par service à l'arrivée, CIDEX, POSTE RESTANTE…). C'est un élément constitutif de l'adresse.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : distributionSpecialeEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#distributionspecialeetablissement)",
+      description: "Distribution spéciale de l'établissement : éléments particuliers qui accompagnent une adresse de distribution spéciale (BP pour boîte postale, TSA pour tri par service à l'arrivée, CIDEX, POSTE RESTANTE…). C'est un élément constitutif de l'adresse.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : distributionSpecialeEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#distributionspecialeetablissement)",
       title: "Distribution spéciale de l'établissement",
       'x-group': "Adresse de l'établissement"
     },
     {
       key: 'codePostalEtablissement',
       type: 'string',
-      description: "Code postal de l'adresse de l'établissement.\n\nLes codes postaux étrangers sont donnés à titre indicatif : ils sont de longueur variable et peuvent contenir des lettres ou des blancs.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : codePostalEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#codepostaletablissement)",
+      description: "Code postal de l'adresse de l'établissement.\n\nLes codes postaux étrangers sont donnés à titre indicatif : ils sont de longueur variable et peuvent contenir des lettres ou des blancs.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : codePostalEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#codepostaletablissement)",
       'x-capabilities': {
         insensitive: false,
         textAgg: false,
@@ -674,7 +674,7 @@ export default {
         text: false,
         textStandard: false
       },
-      description: "Code cedex de l'établissement, élément facultatif constitutif de l'adresse.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : codeCedexEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#codecedexetablissement)",
+      description: "Code cedex de l'établissement, élément facultatif constitutif de l'adresse.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : codeCedexEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#codecedexetablissement)",
       title: 'Code cedex',
       'x-group': "Adresse de l'établissement"
     },
@@ -686,7 +686,7 @@ export default {
         insensitive: false,
         textStandard: false
       },
-      description: "Libellé correspondant au code cedex de l'établissement. Ce libellé est celui utilisé dans la ligne 6 d'adresse pour l'acheminement postal.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : libelleCedexEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#libellecedexetablissement)",
+      description: "Libellé correspondant au code cedex de l'établissement. Ce libellé est celui utilisé dans la ligne 6 d'adresse pour l'acheminement postal.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : libelleCedexEtablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#libellecedexetablissement)",
       title: 'Libellé du code cedex',
       'x-group': "Adresse de l'établissement"
     },
@@ -735,7 +735,7 @@ export default {
         textAgg: false,
         textStandard: false
       },
-      description: "Raison sociale de l'unité légale : le nom sous lequel elle est déclarée. Cette variable ne concerne que les personnes morales, elle est vide pour les personnes physiques.\n\nLa dénomination peut contenir la mention de la forme de la société (SA, SAS, SARL, etc.) ainsi que des caractères spéciaux : esperluette, `- + @ ! ? * ° . % : # |` (liste non exhaustive).\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : denominationUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#denominationunitelegale)",
+      description: "Raison sociale de l'unité légale : le nom sous lequel elle est déclarée. Cette variable ne concerne que les personnes morales, elle est vide pour les personnes physiques.\n\nLa dénomination peut contenir la mention de la forme de la société (SA, SAS, SARL, etc.) ainsi que des caractères spéciaux : esperluette, `- + @ ! ? * ° . % : # |` (liste non exhaustive).\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : denominationUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#denominationunitelegale)",
       title: "Dénomination de l'unité légale",
       'x-group': "Informations sur l'unité légale"
     },
@@ -747,7 +747,7 @@ export default {
         insensitive: false,
         text: false
       },
-      description: "Un sigle est une forme réduite de la raison sociale ou de la dénomination d'une personne morale ou d'un organisme public. Il est habituellement constitué des initiales de certains des mots de la dénomination ; lorsqu'on retient les deux ou trois premières lettres de certains mots il s'agit, au sens strict, d'un acronyme, mais l'usage a étendu à ce cas l'emploi du terme sigle.\n\nCette variable est vide pour les personnes physiques ; facultative, elle peut également être vide pour les personnes morales.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : sigleUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#sigleunitelegale)",
+      description: "Un sigle est une forme réduite de la raison sociale ou de la dénomination d'une personne morale ou d'un organisme public. Il est habituellement constitué des initiales de certains des mots de la dénomination ; lorsqu'on retient les deux ou trois premières lettres de certains mots il s'agit, au sens strict, d'un acronyme, mais l'usage a étendu à ce cas l'emploi du terme sigle.\n\nCette variable est vide pour les personnes physiques ; facultative, elle peut également être vide pour les personnes morales.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : sigleUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#sigleunitelegale)",
       title: "Sigle de l'unité légale",
       'x-group': "Identification de l'unité légale"
     },
@@ -758,7 +758,7 @@ export default {
         textAgg: false,
         textStandard: false
       },
-      description: "Nom de naissance de la personne physique.\n\nCette variable est vide pour les personnes morales. Elle peut également être vide pour une personne physique (unités purgées, ou première date de début du nom postérieure à la première date de début d'une autre variable historisée).\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : nomUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#nomunitelegale)",
+      description: "Nom de naissance de la personne physique.\n\nCette variable est vide pour les personnes morales. Elle peut également être vide pour une personne physique (unités purgées, ou première date de début du nom postérieure à la première date de début d'une autre variable historisée).\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : nomUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#nomunitelegale)",
       title: 'Nom de naissance de la personne physique',
       'x-group': "Identification de l'unité légale"
     },
@@ -769,7 +769,7 @@ export default {
         textAgg: false,
         textStandard: false
       },
-      description: "Le nom d'usage est celui que la personne physique a choisi d'utiliser.\n\nCette variable est vide pour les personnes morales. Elle peut également être vide pour une personne physique (unités purgées, ou première date de début du nom postérieure à la première date de début d'une autre variable historisée).\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : nomUsageUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#nomusageunitelegale)",
+      description: "Le nom d'usage est celui que la personne physique a choisi d'utiliser.\n\nCette variable est vide pour les personnes morales. Elle peut également être vide pour une personne physique (unités purgées, ou première date de début du nom postérieure à la première date de début d'une autre variable historisée).\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : nomUsageUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#nomusageunitelegale)",
       title: "Nom d'usage de la personne physique",
       'x-group': "Identification de l'unité légale"
     },
@@ -780,7 +780,7 @@ export default {
         textAgg: false,
         textStandard: false
       },
-      description: 'Premier prénom déclaré pour une personne physique.\n\nLes variables `prenom1UniteLegale` à `prenom4UniteLegale` sont les prénoms déclarés pour une personne physique ; elles sont vides pour les personnes morales. Toute personne physique est en principe identifiée au minimum par son nom de naissance et son premier prénom, mais il existe des personnes physiques dont le nom est renseigné alors que les 4 prénoms sont vides. Ces variables peuvent contenir des `*`, qui ne sont pas significatifs.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : prenom1UniteLegale à prenom4UniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#prenom1unitelegale-à-prenom4unitelegale)',
+      description: 'Premier prénom déclaré pour une personne physique.\n\nLes variables `prenom1UniteLegale` à `prenom4UniteLegale` sont les prénoms déclarés pour une personne physique ; elles sont vides pour les personnes morales. Toute personne physique est en principe identifiée au minimum par son nom de naissance et son premier prénom, mais il existe des personnes physiques dont le nom est renseigné alors que les 4 prénoms sont vides. Ces variables peuvent contenir des `*`, qui ne sont pas significatifs.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : prenom1UniteLegale à prenom4UniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#prenom1unitelegale-à-prenom4unitelegale)',
       title: 'Premier prénom déclaré pour une personne physique',
       'x-group': "Identification de l'unité légale"
     },
@@ -791,7 +791,7 @@ export default {
         textAgg: false,
         textStandard: false
       },
-      description: 'Deuxième prénom déclaré pour une personne physique.\n\nLes variables `prenom1UniteLegale` à `prenom4UniteLegale` sont les prénoms déclarés pour une personne physique ; elles sont vides pour les personnes morales. Ces variables peuvent contenir des `*`, qui ne sont pas significatifs.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : prenom1UniteLegale à prenom4UniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#prenom1unitelegale-à-prenom4unitelegale)',
+      description: 'Deuxième prénom déclaré pour une personne physique.\n\nLes variables `prenom1UniteLegale` à `prenom4UniteLegale` sont les prénoms déclarés pour une personne physique ; elles sont vides pour les personnes morales. Ces variables peuvent contenir des `*`, qui ne sont pas significatifs.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : prenom1UniteLegale à prenom4UniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#prenom1unitelegale-à-prenom4unitelegale)',
       title: 'Deuxième prénom déclaré pour une personne physique',
       'x-group': "Identification de l'unité légale"
     },
@@ -802,7 +802,7 @@ export default {
         textAgg: false,
         textStandard: false
       },
-      description: 'Troisième prénom déclaré pour une personne physique.\n\nLes variables `prenom1UniteLegale` à `prenom4UniteLegale` sont les prénoms déclarés pour une personne physique ; elles sont vides pour les personnes morales. Ces variables peuvent contenir des `*`, qui ne sont pas significatifs.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : prenom1UniteLegale à prenom4UniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#prenom1unitelegale-à-prenom4unitelegale)',
+      description: 'Troisième prénom déclaré pour une personne physique.\n\nLes variables `prenom1UniteLegale` à `prenom4UniteLegale` sont les prénoms déclarés pour une personne physique ; elles sont vides pour les personnes morales. Ces variables peuvent contenir des `*`, qui ne sont pas significatifs.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : prenom1UniteLegale à prenom4UniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#prenom1unitelegale-à-prenom4unitelegale)',
       title: 'Troisième prénom déclaré pour une personne physique',
       'x-group': "Identification de l'unité légale"
     },
@@ -813,7 +813,7 @@ export default {
         textAgg: false,
         textStandard: false
       },
-      description: 'Quatrième prénom déclaré pour une personne physique.\n\nLes variables `prenom1UniteLegale` à `prenom4UniteLegale` sont les prénoms déclarés pour une personne physique ; elles sont vides pour les personnes morales. Ces variables peuvent contenir des `*`, qui ne sont pas significatifs.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : prenom1UniteLegale à prenom4UniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#prenom1unitelegale-à-prenom4unitelegale)',
+      description: 'Quatrième prénom déclaré pour une personne physique.\n\nLes variables `prenom1UniteLegale` à `prenom4UniteLegale` sont les prénoms déclarés pour une personne physique ; elles sont vides pour les personnes morales. Ces variables peuvent contenir des `*`, qui ne sont pas significatifs.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : prenom1UniteLegale à prenom4UniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#prenom1unitelegale-à-prenom4unitelegale)',
       title: 'Quatrième prénom déclaré pour une personne physique',
       'x-group': "Identification de l'unité légale"
     },
@@ -824,7 +824,7 @@ export default {
         textAgg: false,
         textStandard: false
       },
-      description: "Le prénom usuel est le prénom par lequel une personne physique choisit de se faire appeler dans la vie courante, parmi l'ensemble de ceux qui lui ont été donnés à sa naissance et qui sont inscrits à l'état civil.\n\nCette variable n'est plus gérée par l'Insee : elle est toujours égale à `prenom1UniteLegale`. Elle est vide pour les personnes morales.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : prenomUsuelUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#prenomusuelunitelegale)",
+      description: "Le prénom usuel est le prénom par lequel une personne physique choisit de se faire appeler dans la vie courante, parmi l'ensemble de ceux qui lui ont été donnés à sa naissance et qui sont inscrits à l'état civil.\n\nCette variable n'est plus gérée par l'Insee : elle est toujours égale à `prenom1UniteLegale`. Elle est vide pour les personnes morales.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : prenomUsuelUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#prenomusuelunitelegale)",
       title: 'Prénom usuel de la personne physique',
       'x-group': "Identification de l'unité légale"
     },
@@ -835,7 +835,7 @@ export default {
         textAgg: false,
         textStandard: false
       },
-      description: "Le pseudonyme correspond au nom qu'une personne physique utilise pour se désigner dans l'exercice de son activité, généralement littéraire ou artistique.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : pseudonymeUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#pseudonymeunitelegale)",
+      description: "Le pseudonyme correspond au nom qu'une personne physique utilise pour se désigner dans l'exercice de son activité, généralement littéraire ou artistique.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : pseudonymeUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#pseudonymeunitelegale)",
       title: 'Pseudonyme de la personne physique',
       'x-group': "Identification de l'unité légale"
     },
@@ -848,12 +848,11 @@ export default {
         text: false,
         textStandard: false
       },
-      description: 'Caractère féminin ou masculin de la personne physique.\n\nCette variable est vide pour les personnes morales, ainsi que pour quelques personnes physiques.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : sexeUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#sexeunitelegale)',
+      description: 'Caractère féminin ou masculin de la personne physique.\n\nCette variable est vide pour les personnes morales, ainsi que pour quelques personnes physiques.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : sexeUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#sexeunitelegale)',
       title: 'Caractère féminin ou masculin de la personne physique',
       'x-labels': {
         M: 'Masculin',
-        F: 'Féminin',
-        '[ND]': 'Non diffusé (diffusion partielle)'
+        F: 'Féminin'
       },
       'x-group': "Identification de l'unité légale"
     },
@@ -895,7 +894,7 @@ export default {
         textStandard: false,
         values: false
       },
-      description: "Statut de diffusion de l'unité légale.\n\nToutes les unités légales diffusibles ont le statut de diffusion à « O ». Les unités légales ayant fait l'objet d'une demande d'opposition ont le statut « P » : leurs informations d'identification de personne physique sont remplacées par la valeur `[ND]` (non diffusée).\n\nDepuis le 21 mars 2023, la modalité « N » (non diffusible) n'existe plus : les unités concernées ont été basculées en « P ».\n\n[Documentation Insee : statutDiffusionUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#statutdiffusionunitelegale)",
+      description: "Statut de diffusion de l'unité légale.\n\nToutes les unités légales diffusibles ont le statut de diffusion à « O ». Les unités légales ayant fait l'objet d'une demande d'opposition ont le statut « P » : leurs informations d'identification de personne physique ne sont pas diffusées. L'Insee les remplace par la valeur `[ND]`, laissée vide dans ce jeu de données.\n\nDepuis le 21 mars 2023, la modalité « N » (non diffusible) n'existe plus : les unités concernées ont été basculées en « P ».\n\n[Documentation Insee : statutDiffusionUniteLegale](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=e36e4328-dd1b-4145-ae43-28dd1b7145f2#statutdiffusionunitelegale)",
       'x-labels': {
         O: 'Unité légale diffusible',
         P: 'Unité légale en diffusion partielle'
@@ -1211,7 +1210,7 @@ export default {
         textStandard: false,
         values: false
       },
-      description: "Complément d'adresse secondaire de l'établissement, dans le cas où celui-ci dispose d'une entrée secondaire.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : complementAdresse2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#complementadresse2etablissement)",
+      description: "Complément d'adresse secondaire de l'établissement, dans le cas où celui-ci dispose d'une entrée secondaire.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : complementAdresse2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#complementadresse2etablissement)",
       title: "Complément d'adresse secondaire",
       'x-group': "Adresse secondaire de l'établissement"
     },
@@ -1225,7 +1224,7 @@ export default {
         textStandard: false,
         values: false
       },
-      description: "Numéro dans la voie de l'adresse secondaire, dans le cas où l'établissement dispose d'une entrée secondaire.\n\nSi l'adresse secondaire englobe plusieurs numéros dans la voie (5-7, 5 à 7…), l'information complète figure en complément d'adresse et le premier des numéros est porté dans `numeroVoie2Etablissement`.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : numeroVoie2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#numerovoie2etablissement)",
+      description: "Numéro dans la voie de l'adresse secondaire, dans le cas où l'établissement dispose d'une entrée secondaire.\n\nSi l'adresse secondaire englobe plusieurs numéros dans la voie (5-7, 5 à 7…), l'information complète figure en complément d'adresse et le premier des numéros est porté dans `numeroVoie2Etablissement`.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : numeroVoie2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#numerovoie2etablissement)",
       title: "Numéro de la voie de l'adresse secondaire",
       'x-group': "Adresse secondaire de l'établissement"
     },
@@ -1239,7 +1238,7 @@ export default {
         textStandard: false,
         values: false
       },
-      description: "Indice de répétition du numéro dans la voie de l'adresse secondaire (B pour Bis, T pour Ter…). Elle est généralement associée à `numeroVoie2Etablissement`.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : indiceRepetition2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#indicerepetition2etablissement)",
+      description: "Indice de répétition du numéro dans la voie de l'adresse secondaire (B pour Bis, T pour Ter…). Elle est généralement associée à `numeroVoie2Etablissement`.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : indiceRepetition2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#indicerepetition2etablissement)",
       title: "Indice de répétition dans la voie pour l'adresse secondaire",
       'x-group': "Adresse secondaire de l'établissement"
     },
@@ -1253,7 +1252,7 @@ export default {
         textStandard: false,
         values: false
       },
-      description: "Type de voie de l'adresse secondaire, dans le cas où l'établissement dispose d'une entrée secondaire.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : typeVoie2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#typevoie2etablissement)",
+      description: "Type de voie de l'adresse secondaire, dans le cas où l'établissement dispose d'une entrée secondaire.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : typeVoie2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#typevoie2etablissement)",
       title: "Type de voie de l'adresse secondaire",
       'x-labels': {
         ACH: 'Ancien chemin',
@@ -1364,7 +1363,7 @@ export default {
         textStandard: false,
         values: false
       },
-      description: "Libellé de la voie de l'adresse secondaire, dans le cas où l'établissement dispose d'une entrée secondaire.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : libelleVoie2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#libellevoie2etablissement)",
+      description: "Libellé de la voie de l'adresse secondaire, dans le cas où l'établissement dispose d'une entrée secondaire.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : libelleVoie2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#libellevoie2etablissement)",
       title: "Libellé de voie de l'adresse secondaire",
       'x-group': "Adresse secondaire de l'établissement"
     },
@@ -1377,7 +1376,7 @@ export default {
         text: false,
         textStandard: false
       },
-      description: "Code postal de l'adresse secondaire de l'établissement, dans le cas où celui-ci dispose d'une entrée secondaire.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : codePostal2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#codepostal2etablissement)",
+      description: "Code postal de l'adresse secondaire de l'établissement, dans le cas où celui-ci dispose d'une entrée secondaire.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : codePostal2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#codepostal2etablissement)",
       title: "Code postal de l'adresse secondaire",
       'x-group': "Adresse secondaire de l'établissement"
     },
@@ -1415,7 +1414,7 @@ export default {
         textStandard: false,
         values: false
       },
-      description: "Distribution spéciale de l'adresse secondaire de l'établissement : éléments particuliers qui accompagnent une adresse secondaire de distribution spéciale.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : distributionSpeciale2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#distributionspeciale2etablissement)",
+      description: "Distribution spéciale de l'adresse secondaire de l'établissement : éléments particuliers qui accompagnent une adresse secondaire de distribution spéciale.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : distributionSpeciale2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#distributionspeciale2etablissement)",
       title: "Distribution spéciale de l'adresse secondaire de l'établissement",
       'x-group': "Adresse secondaire de l'établissement"
     },
@@ -1428,7 +1427,7 @@ export default {
         text: false,
         textStandard: false
       },
-      description: "Code cedex de l'adresse secondaire de l'établissement, élément facultatif constitutif de l'adresse secondaire.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : codeCedex2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#codecedex2etablissement)",
+      description: "Code cedex de l'adresse secondaire de l'établissement, élément facultatif constitutif de l'adresse secondaire.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : codeCedex2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#codecedex2etablissement)",
       title: "Code cedex de l'adresse secondaire",
       'x-group': "Adresse secondaire de l'établissement"
     },
@@ -1440,7 +1439,7 @@ export default {
         insensitive: false,
         textStandard: false
       },
-      description: "Libellé correspondant au code cedex de l'adresse secondaire. Ce libellé est celui utilisé dans la ligne 6 d'adresse pour l'acheminement postal.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable vaut `[ND]` (non diffusée).\n\n[Documentation Insee : libelleCedex2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#libellecedex2etablissement)",
+      description: "Libellé correspondant au code cedex de l'adresse secondaire. Ce libellé est celui utilisé dans la ligne 6 d'adresse pour l'acheminement postal.\n\n**Cette variable n'est plus alimentée par l'Insee** : elle est désormais toujours vide. Seules subsistent des valeurs héritées des versions antérieures du répertoire.\n\nPour les unités en diffusion partielle (`statutDiffusionEtablissement` ou `statutDiffusionUniteLegale` à `P`), cette variable est vide.\n\n[Documentation Insee : libelleCedex2Etablissement](https://portail-api.insee.fr/catalog/api/2ba0e549-5587-3ef1-9082-99cd865de66f/doc?page=b3de84fd-4007-421f-9e84-fd4007321fc7#libellecedex2etablissement)",
       title: "Libellé du code cedex de l'adresse secondaire",
       'x-group': "Adresse secondaire de l'établissement"
     },

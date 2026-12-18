@@ -61,6 +61,10 @@ export const prepareEtablissement = async (etab: Etablissement, refs: References
   Object.assign(etab, etab.adresse2Etablissement)
   const periode = etab.periodesEtablissement.find((p: Etablissement) => p.dateFin === null)
   if (periode) Object.assign(etab, periode)
+  // the INSEE also masks fields that would be empty, so the statutDiffusion* columns are the only reliable signal
+  for (const key of Object.keys(etab)) {
+    if (etab[key] === '[ND]') etab[key] = null
+  }
   if (etab.nomenclatureActivitePrincipaleUniteLegale) {
     etab['activitePrincipaleUniteLegale' + etab.nomenclatureActivitePrincipaleUniteLegale] = etab.activitePrincipaleUniteLegale
   }
