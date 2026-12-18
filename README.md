@@ -32,8 +32,9 @@ When a geolocation dataset is configured (optional), each run:
 4. imports the monthly INSEE parquet when a new one is published, without the establishments in partial
    diffusion. A long import is resumed at the next run.
 
-The geolocation dataset must be editable, with `siret` as its primary key, and the automatic update of the
-extension must be disabled on the Sirene dataset. The progress is kept in `extras.sireneGeoloc` of the
+The geolocation dataset must be editable, with `siret` as its primary key and at least the columns of the
+INSEE parquet (an import is refused otherwise), and the automatic update of the extension must be disabled
+on the Sirene dataset. The progress is kept in `extras.sireneGeoloc` of the
 geolocation dataset. Positions that are no longer in the INSEE file are removed at the end of the
 import, which is refused when the file has 10% fewer lines than the dataset. After the very first import,
 every line has changed: a full update of the extension is needed once.

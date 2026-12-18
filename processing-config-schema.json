@@ -74,8 +74,8 @@
         "type": "object",
         "title": "Geolocation dataset",
         "x-i18n-title": { "fr": "Jeu de données de géolocalisation" },
-        "description": "Optional. Editable dataset with the siret as its primary key. The processing loads the monthly INSEE geolocation file into it as soon as it is published, and removes the positions of the establishments in partial diffusion.",
-        "x-i18n-description": { "fr": "Optionnel. Jeu de données éditable dont la clé primaire est le siret. Le traitement y charge le fichier mensuel de géolocalisation de l'Insee dès sa publication, et en retire les positions des établissements en diffusion partielle." },
+        "description": "Optional. Editable dataset with the siret as its primary key and the columns of the INSEE geolocation file. The processing loads the monthly INSEE geolocation file into it as soon as it is published, and removes the positions of the establishments in partial diffusion.",
+        "x-i18n-description": { "fr": "Optionnel. Jeu de données éditable dont la clé primaire est le siret, avec les colonnes du fichier de géolocalisation de l'Insee. Le traitement y charge le fichier mensuel de géolocalisation de l'Insee dès sa publication, et en retire les positions des établissements en diffusion partielle." },
         "layout": {
           "getItems": {
             "url": "${context.dataFairUrl}/api/v1/datasets?rest=true&select=id,title&size=50&${context.ownerFilter}&raw=true",

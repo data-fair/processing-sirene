@@ -28,8 +28,10 @@ export type Geoloc = {
   finalizedAt?: string
   /** prefix of the columns added to the Sirene dataset by the extension based on the geolocation dataset */
   extensionKey?: string
-  /** establishments in partial diffusion read by this run, data-fair may not have indexed them yet */
-  masked: Set<string>
+  /** sirets in partial diffusion read by this run, data-fair may not have indexed them yet */
+  masked: number[]
+  /** columns copied by the extension of the Sirene dataset */
+  extensionSelect: string[]
   /** data-fair defers the bulks of several lines */
   deferredBulks: boolean
 }
@@ -39,8 +41,8 @@ const stateKey = 'sireneGeoloc'
 const maskedQuery = 'statutDiffusionEtablissement:P OR statutDiffusionUniteLegale:P'
 
 export const geolocOptions = {
-  /** data-fair extends and indexes again, in the request, only the lines of a bulk under 2000 lines and 200 kB */
-  smallBulk: 1000,
+  /** data-fair lists at most 50 errors of a bulk: with smaller bulks a missing line is always told apart from a real error */
+  smallBulk: 50,
   parallelLines: 5,
   importBulk: 10000,
   saveEveryGroups: 20,
@@ -70,7 +72,7 @@ async function * linesPages (axios: Context['axios'], datasetId: string, params:
 const checkBulk = (res: BulkResult, what: string, ignoreMissing = false) => {
   if (!res.nbErrors) return
   const errors = (res.errors ?? []).filter(e => !(ignoreMissing && e.status === 404))
-  if (errors.length || !ignoreMissing) throw new Error(`${what}: ${res.nbErrors} lines rejected by data-fair, ${JSON.stringify(errors.slice(0, 5))}`)
+  if (errors.length || !ignoreMissing || res.nbErrors > (res.errors ?? []).length) throw new Error(`${what}: ${res.nbErrors} lines rejected by data-fair, ${JSON.stringify(errors.slice(0, 5))}`)
 }
 
 type Action = 'delete' | 'patch'
@@ -90,8 +92,8 @@ const sendBulk = async ({ axios, log }: Context, datasetId: string, action: Acti
 }
 
 /**
- * Send actions that data-fair must process in the request: `indexedAt` in the response. Above ES_MAX_BULK_LINES,
- * which some deployments lower to 2, the bulks are deferred: the lines have to be sent one by one.
+ * Send actions that data-fair must process in the request: `indexedAt` in the response. From ES_MAX_BULK_LINES,
+ * which some deployments lower, the bulks are deferred: the lines have to be sent one by one.
  */
 const sendNow = async (context: Context, geoloc: Geoloc, datasetId: string, action: Action, sirets: string[]) => {
   const size = geoloc.deferredBulks ? 1 : geolocOptions.smallBulk
@@ -110,9 +112,9 @@ export const deletePositions = (context: Context, geoloc: Geoloc, sirets: string
 /** An empty patch does not change the line, but data-fair applies its extensions again */
 const refreshLines = (context: Context, geoloc: Geoloc, sireneId: string, sirets: string[]) => sendNow(context, geoloc, sireneId, 'patch', sirets)
 
-/** Tested with an empty patch, that does not change anything */
+/** Tested with empty patches, that do not change anything, as many as the lines of the bulks to come */
 const hasDeferredBulks = async (context: Context, sireneId: string) => {
-  const lines = (await context.axios.get(`api/v1/datasets/${sireneId}/lines`, { params: { select: 'siret', size: 2 } })).data.results
+  const lines = (await context.axios.get(`api/v1/datasets/${sireneId}/lines`, { params: { select: 'siret', size: geolocOptions.smallBulk } })).data.results
   if (lines.length < 2) return false
   const res = await sendBulk(context, sireneId, 'patch', lines.map((l: any) => l.siret))
   return !!res.nbOk && !res.indexedAt
@@ -129,7 +131,7 @@ export const openGeoloc = async (context: Context, geolocId: string, sirene: { i
   else if (extension.autoUpdate) await log.warning('the automatic update of the geolocation extension should be disabled on the Sirene dataset: it reads every line again after each change, this processing only updates the lines concerned')
   const deferredBulks = await hasDeferredBulks(context, sirene.id)
   if (deferredBulks) await log.info('data-fair defers the bulks, the targeted updates are sent one by one')
-  return { id: geolocId, deferredBulks, state: dataset.extras?.[stateKey] ?? {}, finalizedAt: dataset.finalizedAt, extensionKey: extension?.propertyPrefix, masked: new Set() }
+  return { id: geolocId, deferredBulks, state: dataset.extras?.[stateKey] ?? {}, finalizedAt: dataset.finalizedAt, extensionKey: extension?.propertyPrefix, extensionSelect: extension?.select ?? ['y_latitude', 'x_longitude'], masked: [] }
 }
 
 const saveState = async ({ axios, log }: Context, geoloc: Geoloc) => {
@@ -160,17 +162,19 @@ export const removeMaskedPositions = async (context: Context, geoloc: Geoloc, si
 }
 
 /** Sorted typed array: a Set of millions of strings would take hundreds of MB */
-const sortedSirets = async (pages: AsyncIterable<Record<string, any>[]>) => {
+const sortedSirets = async (pages: AsyncIterable<Record<string, any>[]>, more: number[] = []) => {
   let sirets = new Float64Array(1000000)
   let length = 0
-  for await (const lines of pages) {
-    if (length + lines.length > sirets.length) {
-      const larger = new Float64Array(sirets.length * 2)
+  const add = (values: number[]) => {
+    if (length + values.length > sirets.length) {
+      const larger = new Float64Array(Math.max(sirets.length * 2, length + values.length))
       larger.set(sirets)
       sirets = larger
     }
-    for (const line of lines) sirets[length++] = Number(line.siret)
+    for (const value of values) sirets[length++] = value
   }
+  for await (const lines of pages) add(lines.map(line => Number(line.siret)))
+  add(more)
   return sirets.subarray(0, length).sort()
 }
 
@@ -222,9 +226,13 @@ export const importPositions = async (context: Context, geoloc: Geoloc, sireneId
   for (const key of ['siret', 'y_latitude', 'x_longitude']) {
     if (!columns.includes(key)) throw new Error(`column "${key}" is missing from the INSEE geolocation file`)
   }
+  // data-fair rejects every line holding a column out of the schema
+  const schema = (await axios.get(`api/v1/datasets/${geoloc.id}`)).data.schema.map((p: { key: string }) => p.key)
+  const unknown = columns.filter(c => !schema.includes(c))
+  if (unknown.length) throw new Error(`columns of the INSEE geolocation file missing from the geolocation dataset: ${unknown.join(', ')}`)
 
   await log.info('reading of the establishments in partial diffusion')
-  const masked = await sortedSirets(maskedPages(context, sireneId))
+  const masked = await sortedSirets(maskedPages(context, sireneId), geoloc.masked)
   // an empty list would publish every masked position
   if (!masked.length) throw new Error('no establishment in partial diffusion found in the Sirene dataset, the positions are not imported')
   await log.info(`${masked.length} establishments in partial diffusion`)
@@ -240,6 +248,8 @@ export const importPositions = async (context: Context, geoloc: Geoloc, sireneId
   const nbSteps = nbGroups + 10
   const readGroup = (group: number, columns?: string[]) => parquetReadObjects({ file: buffer, metadata, compressors, columns, rowStart: starts[group], rowEnd: starts[group + 1] })
   state.changedFrom ??= new Date(start).toISOString()
+  // saved before any write: lines written by a run that crashes are resent unchanged, they must stay in the window
+  await saveState(context, geoloc)
   let nbMasked = 0
   let nbModified = 0
   let nbMissing = 0
@@ -248,7 +258,7 @@ export const importPositions = async (context: Context, geoloc: Geoloc, sireneId
     const toDelete: string[] = []
     const toSend: Record<string, any>[] = []
     for (const line of await readGroup(group)) {
-      if (geoloc.masked.has(line.siret) || includes(masked, line.siret)) toDelete.push(line.siret)
+      if (includes(masked, line.siret)) toDelete.push(line.siret)
       else toSend.push(roundLine(line))
     }
     for (const chunk of chunks(toDelete, geolocOptions.smallBulk)) await sendBulk(context, geoloc.id, 'delete', chunk)
@@ -314,14 +324,18 @@ export const propagatePositions = async (context: Context, geoloc: Geoloc, siren
   const { state, extensionKey } = geoloc
   if (!extensionKey || !state.changedFrom || !state.changedTo) return
   await log.step('Update of the positions in the Sirene dataset')
+  // a resumed import resends lines already written, data-fair does not update them: they belong to the whole import
+  if (state.nextStep !== undefined) {
+    await log.info('the import of the INSEE file is not finished, the positions will be passed on once it is')
+    return
+  }
   // the imported lines are indexed asynchronously by data-fair
   if (!geoloc.finalizedAt || geoloc.finalizedAt < state.changedTo) {
     await log.info('data-fair is still indexing the imported positions, they will be passed on at the next run')
     return
   }
-  const latKey = `${extensionKey}.y_latitude`
-  const lonKey = `${extensionKey}.x_longitude`
-  const params = { select: 'siret,y_latitude,x_longitude', size: 10000, _updatedAt_gte: state.changedFrom, _updatedAt_lte: state.changedTo }
+  const keys = geoloc.extensionSelect
+  const params = { select: ['siret', ...keys].join(','), size: 10000, _updatedAt_gte: state.changedFrom, _updatedAt_lte: state.changedTo }
   const total = (await axios.get(`api/v1/datasets/${geoloc.id}/lines`, { params: { ...params, size: 0 } })).data.total
   if (total > geolocOptions.maxPropagated) {
     await log.warning(`${total} positions changed, too many to update one by one: run a full update of the geolocation extension on the Sirene dataset`)
@@ -330,16 +344,16 @@ export const propagatePositions = async (context: Context, geoloc: Geoloc, siren
     await log.task(task)
     let nbDone = 0
     let nbRefreshed = 0
-    const moved = (a: unknown, b: unknown) => typeof a !== 'number' || typeof b !== 'number' || Math.abs(a - b) > 0.00001
+    const differs = (a: unknown, b: unknown) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) > 0.00001 : (a ?? null) !== (b ?? null)
     for await (const page of linesPages(axios, geoloc.id, params)) {
       const toRefresh: string[] = []
       for (const chunk of chunks(page.results, 200)) {
         if (isStopped()) return
-        const current = (await axios.get(`api/v1/datasets/${sireneId}/lines`, { params: { select: `siret,${latKey},${lonKey}`, size: chunk.length, siret_in: chunk.map(l => l.siret).join(',') } })).data.results
+        const current = (await axios.get(`api/v1/datasets/${sireneId}/lines`, { params: { select: ['siret', ...keys.map(k => `${extensionKey}.${k}`)].join(','), size: chunk.length, siret_in: chunk.map(l => l.siret).join(',') } })).data.results
         const positions = new Map<string, Record<string, any>>(current.map((l: any) => [l.siret, l]))
         for (const line of chunk) {
           const position = positions.get(line.siret)
-          if (position && (moved(position[latKey], line.y_latitude) || moved(position[lonKey], line.x_longitude))) toRefresh.push(line.siret)
+          if (position && keys.some(k => differs(position[`${extensionKey}.${k}`], line[k]))) toRefresh.push(line.siret)
         }
       }
       for (const chunk of chunks(toRefresh, geolocOptions.smallBulk)) {

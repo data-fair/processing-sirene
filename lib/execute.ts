@@ -85,7 +85,7 @@ export const run: RunFunction<ProcessingConfig> = async (context) => {
     // before the Sirene lines are written: their extension must not find these positions anymore
     if (geoloc) {
       const masked = etabs.filter(isMasked).map(etab => etab.siret)
-      for (const siret of masked) geoloc.masked.add(siret)
+      for (const siret of masked) geoloc.masked.push(Number(siret))
       await deletePositions(context, geoloc, masked)
     }
     const bulkRes = (await withRetry(() => axios.post(`api/v1/datasets/${dataset.id}/_bulk_lines`, toBulkBody(etabs), { headers: { 'content-type': 'text/csv+gzip' } }), log)).data

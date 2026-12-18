@@ -8,25 +8,27 @@ import { Readable } from 'node:stream'
 import { parse } from 'csv-parse/sync'
 import { parquetWriteBuffer } from 'hyparquet-writer'
 import * as sirenePlugin from '../index.ts'
-import { includes } from '../lib/geoloc.ts'
+import { includes, geolocOptions } from '../lib/geoloc.ts'
 
 type Line = Record<string, any>
 const fileUrl = 'https://static.data.gouv.fr/november.parquet'
 const key = '_siret_coords'
 const siret = (n: number) => String(n).padStart(14, '0')
+const filler = 900000
 
 // simulates the two datasets and the extension that copies the positions into the Sirene dataset
-const fakePlatform = (opts: { api?: Line[], parquet?: Line[], onImport?: (nbPositions: number) => unknown, maxBulkLines?: number } = {}) => {
+const fakePlatform = (opts: { api?: Line[], parquet?: Line[], onImport?: (nbPositions: number) => unknown, maxBulkLines?: number, failures?: number } = {}) => {
   const sirene = new Map<string, Line>()
   const geoloc = new Map<string, Line>()
   const calls: string[] = []
   const logs: string[] = []
-  const meta: Line = { id: 'geoloc', isRest: true, primaryKey: ['siret'], finalizedAt: '2999-01-01T00:00:00.000Z', extras: { other: 1 } }
+  const meta: Line = { id: 'geoloc', isRest: true, primaryKey: ['siret'], finalizedAt: '2999-01-01T00:00:00.000Z', extras: { other: 1 }, schema: ['siret', 'x', 'y_latitude', 'x_longitude', 'qualite_xy'].map(key => ({ key })) }
   const deferred = new Map<string, Line>()
   const extend = (line: Line) => {
     const position = geoloc.get(line.siret) ?? deferred.get(line.siret)
     line[`${key}.y_latitude`] = position?.y_latitude
     line[`${key}.x_longitude`] = position?.x_longitude
+    line[`${key}.qualite_xy`] = position?.qualite_xy
   }
   const masked = (l: Line) => l.statutDiffusionEtablissement === 'P' || l.statutDiffusionUniteLegale === 'P'
   const lines = (id: string, params: Line) => {
@@ -36,8 +38,11 @@ const fakePlatform = (opts: { api?: Line[], parquet?: Line[], onImport?: (nbPosi
     if (params.siret_in) results = results.filter(l => params.siret_in.split(',').includes(l.siret))
     if (params.siret_starts) results = results.filter(l => l.siret.startsWith(params.siret_starts))
     if (params._updatedAt_gte) results = results.filter(l => l._updatedAt >= params._updatedAt_gte && l._updatedAt <= params._updatedAt_lte)
-    const page = results.slice(params.from ?? 0, (params.from ?? 0) + Math.min(params.size, 2))
-    const next = params.size && (params.from ?? 0) + 2 < results.length ? { id, params: { ...params, from: (params.from ?? 0) + 2 } } : undefined
+    // tiny pages exercise the pagination of the large reads
+    const pageSize = params.size >= 1000 ? 2 : params.size
+    const from = params.from ?? 0
+    const page = results.slice(from, from + pageSize)
+    const next = pageSize && from + pageSize < results.length ? { id, params: { ...params, from: from + pageSize } } : undefined
     return { total: results.length, results: page.map(l => ({ ...l })), next }
   }
   const axios = {
@@ -47,10 +52,10 @@ const fakePlatform = (opts: { api?: Line[], parquet?: Line[], onImport?: (nbPosi
       if (url.startsWith('https://www.data.gouv.fr/')) return { data: { resource: { url: fileUrl, last_modified: '2026-11-23' } } }
       if (url === fileUrl) {
         calls.push('download')
-        const columns = ['siret', 'x', 'y_latitude', 'x_longitude'].map(name => ({ name, data: opts.parquet!.map(l => l[name]), type: name === 'siret' ? 'STRING' as const : 'FLOAT' as const }))
+        const columns = ['siret', 'x', 'y_latitude', 'x_longitude', 'qualite_xy'].map(name => ({ name, data: opts.parquet!.map(l => l[name]), type: ['siret', 'qualite_xy'].includes(name) ? 'STRING' as const : 'FLOAT' as const }))
         return { data: Readable.from([Buffer.from(parquetWriteBuffer({ columnData: columns, rowGroupSize: 2 }))]) }
       }
-      if (url === 'api/v1/datasets/sirene') return { data: { id: 'sirene', title: 'Sirene', extensions: [{ active: true, remoteService: 'dataset:geoloc', propertyPrefix: key }] } }
+      if (url === 'api/v1/datasets/sirene') return { data: { id: 'sirene', title: 'Sirene', extensions: [{ active: true, remoteService: 'dataset:geoloc', propertyPrefix: key, select: ['y_latitude', 'x_longitude', 'qualite_xy'] }] } }
       if (url === 'api/v1/datasets/geoloc') return { data: structuredClone(meta) }
       if (url === 'api/v1/datasets/sirene/lines' && config.params.sort) return { data: { results: [] } }
       const match = url.match(/^api\/v1\/datasets\/(\w+)\/lines$/)
@@ -67,18 +72,26 @@ const fakePlatform = (opts: { api?: Line[], parquet?: Line[], onImport?: (nbPosi
         ? body.toString().trim().split('\n').map((l: string) => JSON.parse(l))
         : parse(type === 'text/csv+gzip' ? gunzipSync(body) : body, { columns: true, cast: (v, c) => v === '' ? undefined : ['x', 'y_latitude', 'x_longitude'].includes(String(c.column)) && !c.header ? Number(v) : v })
       const inRequest = !config.params?.async && items.length < (opts.maxBulkLines ?? 2000)
-      const res = { nbOk: 0, nbErrors: 0, errors: [] as any[], indexedAt: inRequest ? 'now' : undefined }
+      const res = { nbOk: 0, nbNotModified: 0, nbErrors: 0, errors: [] as any[], indexedAt: inRequest ? 'now' : undefined }
       if (!items.length) return { data: res }
-      calls.push(`${id} ${items[0]._action ?? 'upsert'} ${items.map(i => Number(i.siret)).join(',')}`)
+      // data-fair lists at most 50 errors
+      const fail = (error: Line) => { res.nbErrors++; if (res.errors.length < 50) res.errors.push(error) }
+      // the empty patches that only detect the deferred bulks hit the filler lines
+      if (!items.every(i => Number(i.siret) >= filler)) calls.push(`${id} ${items[0]._action ?? 'upsert'} ${items.map(i => Number(i.siret)).join(',')}`)
       items.forEach(({ _action, ...item }, line) => {
-        if (_action && !dataset.has(item.siret)) { res.nbErrors++; res.errors.push({ line, status: 404, error: 'ligne non trouvée' }); return }
+        if (opts.failures && _action === 'delete' && items.length > 50 && line >= items.length - opts.failures) { fail({ line, status: 500, error: 'write failed' }); return }
+        if (_action && !dataset.has(item.siret)) { fail({ line, status: 404, error: 'ligne non trouvée' }); return }
         res.nbOk++
         if (_action === 'delete') {
           if (!inRequest) deferred.set(item.siret, dataset.get(item.siret)!)
           dataset.delete(item.siret)
           return
         }
-        const value = _action === 'patch' ? dataset.get(item.siret)! : { ...item, _updatedAt: new Date().toISOString() }
+        const previous = dataset.get(item.siret)
+        // an unchanged line keeps its _updatedAt
+        const unchanged = !_action && previous && Object.keys(item).every(k => previous[k] === item[k])
+        if (unchanged || _action === 'patch') res.nbNotModified++
+        const value = _action === 'patch' || unchanged ? previous! : { ...item, _updatedAt: new Date().toISOString() }
         dataset.set(item.siret, value)
         if (id === 'sirene' && (_action !== 'patch' || inRequest)) extend(value)
       })
@@ -93,7 +106,8 @@ const fakePlatform = (opts: { api?: Line[], parquet?: Line[], onImport?: (nbPosi
     extend(line)
     sirene.set(line.siret, line)
   }
-  const addGeoloc = (n: number, lat = 48) => geoloc.set(siret(n), { siret: siret(n), y_latitude: lat, x_longitude: 2, _updatedAt: '2020-01-01T00:00:00.000Z' })
+  const addGeoloc = (n: number, lat = 48) => geoloc.set(siret(n), { siret: siret(n), y_latitude: lat, x_longitude: 2, qualite_xy: '11', _updatedAt: '2020-01-01T00:00:00.000Z' })
+  for (let n = filler; n < filler + 50; n++) addSirene(n, 'O')
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sirene-'))
   const run = () => sirenePlugin.run({
     processingConfig: { datasetMode: 'update', dataset: { id: 'sirene' }, geolocDataset: { id: 'geoloc' }, apiSireneAccessToken: 'key' } as ProcessingConfig,
@@ -104,7 +118,7 @@ const fakePlatform = (opts: { api?: Line[], parquet?: Line[], onImport?: (nbPosi
   return { sirene, geoloc, calls, logs, meta, run, addSirene, addGeoloc, tmpDir }
 }
 
-const position = (n: number, lat = 48) => ({ siret: siret(n), x: 1.5, y_latitude: lat, x_longitude: 2 })
+const position = (n: number, lat = 48, qualite = '11') => ({ siret: siret(n), x: 1.5, y_latitude: lat, x_longitude: 2, qualite_xy: qualite })
 const lat = (line?: Line) => line?.[`${key}.y_latitude`]
 
 describe('geolocation dataset', () => {
@@ -142,14 +156,13 @@ describe('geolocation dataset', () => {
 
     platform.calls.length = 0
     await platform.run()
-    // the patch of the first 2 lines only detects the deferred bulks
-    assert.deepEqual(platform.calls, ['sirene patch 1,3', 'sirene patch 5'])
+    assert.deepEqual(platform.calls.sort(), ['sirene patch 3', 'sirene patch 5'])
     assert.equal(lat(platform.sirene.get(siret(5))), 50)
     assert.deepEqual(platform.meta.extras.sireneGeoloc, { url: fileUrl })
 
     platform.calls.length = 0
     await platform.run()
-    assert.deepEqual(platform.calls, ['sirene patch 1,3'])
+    assert.deepEqual(platform.calls, [])
   })
 
   it('should refresh the lines one by one when data-fair defers the bulks', async () => {
@@ -204,6 +217,66 @@ describe('geolocation dataset', () => {
     platform.addSirene(9, 'P')
     await platform.run()
     assert.deepEqual([1, 28, 29].map(n => lat(platform.sirene.get(siret(n)))), [48, undefined, undefined])
+  })
+
+  for (const [crashAt, when] of [[6, 'between 2 saves'], [2, 'before its first save']] as const) {
+    it(`should pass on the lines written before a crash of the import, ${when}`, async () => {
+      const saveEveryGroups = geolocOptions.saveEveryGroups
+      geolocOptions.saveEveryGroups = 2
+      let crashed = false
+      platform = fakePlatform({
+        parquet: Array.from({ length: 10 }, (_, i) => position(i + 1)),
+        onImport: (nb) => { if (nb === crashAt && !crashed) { crashed = true; throw new Error('simulated crash') } }
+      })
+      for (let n = 1; n <= 10; n++) platform.addSirene(n, 'O')
+      platform.addSirene(99, 'P')
+      try {
+        await assert.rejects(platform.run(), /simulated crash/)
+        await platform.run()
+        await platform.run()
+      } finally {
+        geolocOptions.saveEveryGroups = saveEveryGroups
+      }
+      assert.deepEqual(Array.from({ length: 10 }, (_, i) => lat(platform.sirene.get(siret(i + 1)))), Array(10).fill(48))
+    })
+  }
+
+  it('should pass on a change of the quality alone', async () => {
+    platform = fakePlatform({ parquet: [position(1, 48, '21')] })
+    platform.addGeoloc(1)
+    platform.addSirene(1, 'O'); platform.addSirene(9, 'P')
+    await platform.run()
+    await platform.run()
+    assert.equal(platform.sirene.get(siret(1))?.[`${key}.qualite_xy`], '21')
+  })
+
+  it('should not ignore an error hidden behind 50 missing lines', async () => {
+    const smallBulk = geolocOptions.smallBulk
+    geolocOptions.smallBulk = 100
+    const etab = (n: number) => ({ siret: siret(n), statutDiffusionEtablissement: 'P', uniteLegale: { statutDiffusionUniteLegale: 'P' }, adresseEtablissement: {}, periodesEtablissement: [] })
+    platform = fakePlatform({ api: Array.from({ length: 60 }, (_, i) => etab(i + 1)), parquet: [position(1)], failures: 1 })
+    try {
+      await assert.rejects(platform.run(), /lines rejected by data-fair/)
+    } finally {
+      geolocOptions.smallBulk = smallBulk
+    }
+  })
+
+  it('should detect a deferral threshold above 2 lines', async () => {
+    platform = fakePlatform({ parquet: Array.from({ length: 40 }, (_, i) => position(i + 1)), maxBulkLines: 30 })
+    for (let n = 1; n <= 40; n++) platform.addSirene(n, 'O')
+    platform.addSirene(99, 'P')
+    await platform.run()
+    await platform.run()
+    assert.ok(platform.logs.some(l => l.includes('data-fair defers the bulks')))
+    assert.deepEqual(Array.from({ length: 40 }, (_, i) => lat(platform.sirene.get(siret(i + 1)))), Array(40).fill(48))
+  })
+
+  it('should refuse a file with columns missing from the dataset', async () => {
+    platform = fakePlatform({ parquet: [position(1)] })
+    platform.meta.schema = [{ key: 'siret' }]
+    platform.addSirene(9, 'P')
+    await assert.rejects(platform.run(), /missing from the geolocation dataset: x, y_latitude/)
   })
 
   it('should refuse a file much smaller than the dataset', async () => {
