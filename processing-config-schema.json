@@ -69,6 +69,26 @@
         "x-i18n-title": { "fr": "Filtre à appliquer sur l'API Sirene de l'Insee" },
         "description": "Leave empty to get every establishment.\n\nExample of a filter on a city: \"codeCommuneEtablissement:56260\"",
         "x-i18n-description": { "fr": "Laissez vide pour récupérer tous les établissements.\n\nExemple de filtre sur une commune : \"codeCommuneEtablissement:56260\"" }
+      },
+      "geolocDataset": {
+        "type": "object",
+        "title": "Geolocation dataset",
+        "x-i18n-title": { "fr": "Jeu de données de géolocalisation" },
+        "description": "Optional. Editable dataset with the siret as its primary key. The processing loads the monthly INSEE geolocation file into it as soon as it is published, and removes the positions of the establishments in partial diffusion.",
+        "x-i18n-description": { "fr": "Optionnel. Jeu de données éditable dont la clé primaire est le siret. Le traitement y charge le fichier mensuel de géolocalisation de l'Insee dès sa publication, et en retire les positions des établissements en diffusion partielle." },
+        "layout": {
+          "getItems": {
+            "url": "${context.dataFairUrl}/api/v1/datasets?rest=true&select=id,title&size=50&${context.ownerFilter}&raw=true",
+            "qSearchParam": "q",
+            "itemsResults": "data.results",
+            "itemTitle": "item.title",
+            "itemKey": "item.id"
+          }
+        },
+        "properties": {
+          "id": { "type": "string", "title": "Identifier", "x-i18n-title": { "fr": "Identifiant" } },
+          "title": { "type": "string", "title": "Title", "x-i18n-title": { "fr": "Titre" } }
+        }
       }
     }
   }]

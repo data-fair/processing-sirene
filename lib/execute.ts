@@ -1,39 +1,16 @@
-import type { RunFunction, ProcessingContext } from '@data-fair/lib-common-types/processings.js'
+import type { RunFunction } from '@data-fair/lib-common-types/processings.js'
 import type { ProcessingConfig } from '#types/processingConfig/index.ts'
 import datasetBase from './dataset-base.ts'
 import { loadReferences, prepareEtablissement, toBulkBody, logBulkErrors, type Etablissement } from './etablissements.ts'
+import { openGeoloc, isMasked, deletePositions, removeMaskedPositions, importPositions, propagatePositions } from './geoloc.ts'
+import { isStopped, setShouldBeStopped, withRetry } from './run-utils.ts'
 
 // the Sirene API allows 30 requests per minute
 const minDelayBetweenRequests = 2100
 // max page size of the Sirene API
 const bulkSize = 1000
 
-let shouldBeStopped = false
-export const setShouldBeStopped = (v: boolean) => { shouldBeStopped = v }
-export const isStopped = () => shouldBeStopped
-
 export const stop = async (): Promise<void> => { setShouldBeStopped(true) }
-
-type Log = ProcessingContext<ProcessingConfig>['log']
-
-/**
- * The axios of the worker does not retry POST requests: retry the bulks rejected with a 429 or a 5xx.
- * `fn` is a thunk so the request is rebuilt on each attempt.
- */
-export const withRetry = async <T>(fn: () => Promise<T>, log: Log, retries = 3, delayMs = 10000): Promise<T> => {
-  let attempt = 0
-  while (true) {
-    try {
-      return await fn()
-    } catch (err: any) {
-      const status = err?.status ?? err?.response?.status
-      if (!(status === 429 || status >= 500) || attempt >= retries) throw err
-      attempt++
-      await log.warning(`data-fair answered ${status}, pause of ${delayMs / 1000}s before retrying (${attempt}/${retries})`)
-      await new Promise(resolve => setTimeout(resolve, delayMs))
-    }
-  }
-}
 
 const getApiKey = (processingConfig: ProcessingConfig, secrets?: Record<string, string>): string => {
   // configurations saved before the key was moved to the secrets still carry it in clear
@@ -47,7 +24,7 @@ export const run: RunFunction<ProcessingConfig> = async (context) => {
   setShouldBeStopped(false)
   const apiKey = getApiKey(processingConfig, secrets)
 
-  let dataset: { id: string, title: string }
+  let dataset: { id: string, title: string, extensions?: any[] }
   if (processingConfig.datasetMode === 'create') {
     await log.step('Dataset creation')
     dataset = (await axios.post('api/v1/datasets', {
@@ -65,6 +42,9 @@ export const run: RunFunction<ProcessingConfig> = async (context) => {
     if (!dataset) throw new Error(`the dataset does not exist, id=${datasetId}`)
     await log.info(`the dataset exists, id="${dataset.id}", title="${dataset.title}"`)
   }
+
+  const geolocId = (processingConfig.geolocDataset as { id?: string } | undefined)?.id
+  const geoloc = geolocId ? await openGeoloc(context, geolocId, dataset) : undefined
 
   await log.step('Last processing date')
   const lastLine = (await axios.get(`api/v1/datasets/${dataset.id}/lines`, { params: { sort: '-dateDernierTraitementEtablissement', size: 1 } }))
@@ -102,6 +82,12 @@ export const run: RunFunction<ProcessingConfig> = async (context) => {
     })
     const etabs: Etablissement[] = sireneApiRes.data.etablissements
     for (const etab of etabs) await prepareEtablissement(etab, refs, log)
+    // before the Sirene lines are written: their extension must not find these positions anymore
+    if (geoloc) {
+      const masked = etabs.filter(isMasked).map(etab => etab.siret)
+      for (const siret of masked) geoloc.masked.add(siret)
+      await deletePositions(context, geoloc, masked)
+    }
     const bulkRes = (await withRetry(() => axios.post(`api/v1/datasets/${dataset.id}/_bulk_lines`, toBulkBody(etabs), { headers: { 'content-type': 'text/csv+gzip' } }), log)).data
     await logBulkErrors(bulkRes, etabs, log)
     nbDone += etabs.length
@@ -125,4 +111,8 @@ export const run: RunFunction<ProcessingConfig> = async (context) => {
     ])
     if (!keepGoing) break
   }
+
+  if (geoloc && !isStopped()) await removeMaskedPositions(context, geoloc, dataset.id)
+  if (geoloc && !isStopped()) await propagatePositions(context, geoloc, dataset.id)
+  if (geoloc && !isStopped()) await importPositions(context, geoloc, dataset.id)
 }

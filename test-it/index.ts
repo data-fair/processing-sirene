@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert'
 import { describe, it } from 'node:test'
 import zlib from 'node:zlib'
 import * as sirenePlugin from '../index.ts'
-import { withRetry } from '../lib/execute.ts'
+import { withRetry } from '../lib/run-utils.ts'
 import processingConfigSchema from '../processing-config-schema.json' with { type: 'json' }
 
 const etab = (siret: string, date: string) => ({
@@ -136,7 +136,7 @@ describe('Sirene processing', () => {
     await assert.rejects(sirenePlugin.run(context), /missing INSEE Sirene API key/)
   })
 
-  it('should retry a POST rejected with a 429 or a 5xx', async () => {
+  it('should retry a POST rejected with a 429, a 5xx or a network error', async () => {
     let attempts = 0
     const warnings: string[] = []
     const log = { warning: async (msg: string) => { warnings.push(msg) } } as never
@@ -144,11 +144,12 @@ describe('Sirene processing', () => {
       attempts++
       if (attempts === 1) throw Object.assign(new Error('429'), { status: 429 })
       if (attempts === 2) throw Object.assign(new Error('502'), { response: { status: 502 } })
+      if (attempts === 3) throw Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' })
       return 'ok'
     }, log, 3, 1)
     assert.equal(res, 'ok')
-    assert.equal(attempts, 3)
-    assert.equal(warnings.length, 2)
+    assert.equal(attempts, 4)
+    assert.equal(warnings.length, 3)
     await assert.rejects(withRetry(async () => { throw Object.assign(new Error('400'), { status: 400 }) }, log, 3, 1), /400/)
   })
 })

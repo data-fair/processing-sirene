@@ -19,8 +19,12 @@ export type References = {
 export type Log = { error: (msg: string) => Promise<unknown> | unknown }
 
 export type BulkResult = {
+  nbOk?: number
+  nbNotModified?: number
   nbErrors?: number
-  errors?: { line: number, error?: unknown }[]
+  /** only when data-fair processed the lines in the request */
+  indexedAt?: string
+  errors?: { line: number, error?: unknown, status?: number }[]
 }
 
 const acceptedKeys = datasetBase.schema.map(s => s.key)

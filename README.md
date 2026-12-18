@@ -20,6 +20,28 @@ npm version minor       # version bump + v* tag
 git push --follow-tags  # CI publishes to the production registry
 ```
 
+## Geolocation dataset
+
+When a geolocation dataset is configured (optional), each run:
+
+1. deletes the positions of the establishments in partial diffusion (`P` in `statutDiffusionEtablissement`
+   or `statutDiffusionUniteLegale`) before writing their Sirene lines, so that the extension of the
+   Sirene dataset does not find them anymore;
+2. removes the positions still shown on establishments in partial diffusion;
+3. updates the Sirene lines whose position was changed by the previous import, and only these ones;
+4. imports the monthly INSEE parquet when a new one is published, without the establishments in partial
+   diffusion. A long import is resumed at the next run.
+
+The geolocation dataset must be editable, with `siret` as its primary key, and the automatic update of the
+extension must be disabled on the Sirene dataset. The progress is kept in `extras.sireneGeoloc` of the
+geolocation dataset. Positions that are no longer in the INSEE file are removed at the end of the
+import, which is refused when the file has 10% fewer lines than the dataset. After the very first import,
+every line has changed: a full update of the extension is needed once.
+
+The deletions and the updates of the Sirene lines must be processed by data-fair in the request, so that
+the extension sees them at once: when the deployment defers the bulks (`ES_MAX_BULK_LINES` lowered), they
+are sent one line at a time, which is much slower.
+
 ## Catch-up of a window
 
 Each run restarts from the most recent `dateDernierTraitementEtablissement` already loaded. When the
