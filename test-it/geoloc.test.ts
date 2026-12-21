@@ -17,10 +17,13 @@ const siret = (n: number) => String(n).padStart(14, '0')
 const filler = 900000
 
 // simulates the two datasets and the extension that copies the positions into the Sirene dataset
-const fakePlatform = (opts: { api?: Line[], parquet?: Line[], onImport?: (nbPositions: number) => unknown, maxBulkLines?: number, failures?: number } = {}) => {
+const fakePlatform = (opts: { api?: Line[], parquet?: Line[], onImport?: (nbPositions: number) => unknown, maxBulkLines?: number, failures?: number, conflicts?: number } = {}) => {
   const sirene = new Map<string, Line>()
   const geoloc = new Map<string, Line>()
   const calls: string[] = []
+  // highest number of bulks sent at the same time, by action
+  const parallel: Record<string, number> = {}
+  const pending: Record<string, number> = {}
   const logs: string[] = []
   const meta: Line = { id: 'geoloc', isRest: true, primaryKey: ['siret'], finalizedAt: '2999-01-01T00:00:00.000Z', extras: { other: 1 }, schema: ['siret', 'x', 'y_latitude', 'x_longitude', 'qualite_xy'].map(key => ({ key })) }
   const deferred = new Map<string, Line>()
@@ -74,12 +77,18 @@ const fakePlatform = (opts: { api?: Line[], parquet?: Line[], onImport?: (nbPosi
       const inRequest = !config.params?.async && items.length < (opts.maxBulkLines ?? 2000)
       const res = { nbOk: 0, nbNotModified: 0, nbErrors: 0, errors: [] as any[], indexedAt: inRequest ? 'now' : undefined }
       if (!items.length) return { data: res }
+      const action = `${id} ${items[0]._action ?? 'upsert'}`
+      pending[action] = (pending[action] ?? 0) + 1
+      parallel[action] = Math.max(parallel[action] ?? 0, pending[action])
+      await new Promise(resolve => setImmediate(resolve))
+      pending[action]--
       // data-fair lists at most 50 errors
       const fail = (error: Line) => { res.nbErrors++; if (res.errors.length < 50) res.errors.push(error) }
       // the empty patches that only detect the deferred bulks hit the filler lines
       if (!items.every(i => Number(i.siret) >= filler)) calls.push(`${id} ${items[0]._action ?? 'upsert'} ${items.map(i => Number(i.siret)).join(',')}`)
       items.forEach(({ _action, ...item }, line) => {
         if (opts.failures && _action === 'delete' && items.length > 50 && line >= items.length - opts.failures) { fail({ line, status: 500, error: 'write failed' }); return }
+        if (!_action && config.params?.async && opts.conflicts && line === 0) { opts.conflicts--; fail({ line, status: 500, error: 'erreur dans la gestion des conflits de données insérées' }); return }
         if (_action && !dataset.has(item.siret)) { fail({ line, status: 404, error: 'ligne non trouvée' }); return }
         res.nbOk++
         if (_action === 'delete') {
@@ -115,7 +124,7 @@ const fakePlatform = (opts: { api?: Line[], parquet?: Line[], onImport?: (nbPosi
     tmpDir,
     log: { step: logFn('step'), task: logFn('task'), progress: logFn('progress'), info: logFn('info'), debug: logFn('debug'), warning: logFn('warning'), error: logFn('error') }
   } as never)
-  return { sirene, geoloc, calls, logs, meta, run, addSirene, addGeoloc, tmpDir }
+  return { sirene, geoloc, calls, parallel, logs, meta, run, addSirene, addGeoloc, tmpDir }
 }
 
 const position = (n: number, lat = 48, qualite = '11') => ({ siret: siret(n), x: 1.5, y_latitude: lat, x_longitude: 2, qualite_xy: qualite })
@@ -248,6 +257,45 @@ describe('geolocation dataset', () => {
     await platform.run()
     await platform.run()
     assert.equal(platform.sirene.get(siret(1))?.[`${key}.qualite_xy`], '21')
+  })
+
+  it('should refresh in parallel bulks, and never delete in parallel', async () => {
+    platform = fakePlatform({ parquet: [position(500)] })
+    for (let n = 1; n <= 400; n++) { platform.addGeoloc(n); platform.addSirene(n, 'P') }
+    await platform.run()
+    assert.deepEqual(platform.parallel, { 'sirene patch': geolocOptions.parallelBulks, 'geoloc delete': 1, 'geoloc upsert': 1 })
+    assert.equal([...platform.sirene.values()].filter(l => lat(l) !== undefined).length, 0)
+    assert.deepEqual([...platform.geoloc.keys()], [siret(500)])
+  })
+
+  for (const importBulk of [1, 2]) {
+    it(`should import in parallel bulks of ${importBulk} and send again the ones rejected by a conflict`, async () => {
+      const previous = geolocOptions.importBulk
+      geolocOptions.importBulk = importBulk
+      platform = fakePlatform({ parquet: Array.from({ length: 6 }, (_, i) => position(i + 1)), conflicts: 3 })
+      platform.addSirene(9, 'P')
+      try { await platform.run() } finally { geolocOptions.importBulk = previous }
+      assert.equal(platform.geoloc.size, 6)
+      assert.equal(platform.parallel['geoloc upsert'], 2 / importBulk)
+      assert.ok(platform.logs.some(l => l.includes('6 positions created or modified')))
+    })
+  }
+
+  it('should give up when a bulk is always rejected', async () => {
+    platform = fakePlatform({ parquet: [position(1), position(2)], conflicts: 100 })
+    platform.addSirene(9, 'P')
+    await assert.rejects(platform.run(), /lines rejected by data-fair/)
+    assert.equal(platform.meta.extras.sireneGeoloc.nextStep, 0)
+  })
+
+  it('should send again in small bulks the deletions whose errors are not all listed', async () => {
+    // 60 positions already missing, and 3 deletions that fail only in the large bulk
+    platform = fakePlatform({ parquet: [position(500)], failures: 3 })
+    for (let n = 1; n <= 100; n++) { platform.addGeoloc(n); platform.addSirene(n, 'P') }
+    for (let n = 1; n <= 60; n++) platform.geoloc.delete(siret(n))
+    await platform.run()
+    assert.deepEqual([...platform.geoloc.keys()], [siret(500)])
+    assert.equal([...platform.sirene.values()].filter(l => lat(l) !== undefined).length, 0)
   })
 
   it('should not ignore an error hidden behind 50 missing lines', async () => {

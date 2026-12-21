@@ -43,8 +43,12 @@ const maskedQuery = 'statutDiffusionEtablissement:P OR statutDiffusionUniteLegal
 export const geolocOptions = {
   /** data-fair lists at most 50 errors of a bulk: with smaller bulks a missing line is always told apart from a real error */
   smallBulk: 50,
-  parallelLines: 5,
-  importBulk: 10000,
+  /** lines deleted or refreshed between two checks of the stop, deleted in a single bulk */
+  groupLines: 1000,
+  /** data-fair waits for Elasticsearch about every 60 Sirene lines, whatever the size of the bulks: only parallel ones go faster */
+  parallelBulks: 5,
+  importBulk: 5000,
+  parallelImports: 4,
   saveEveryGroups: 20,
   /** an import that takes longer goes on at the next run, so that the daily update is not delayed */
   importMaxMs: 10 * 60 * 60 * 1000,
@@ -77,15 +81,24 @@ const checkBulk = (res: BulkResult, what: string, ignoreMissing = false) => {
 
 type Action = 'delete' | 'patch'
 
-const sendBulk = async ({ axios, log }: Context, datasetId: string, action: Action, sirets: string[]) => {
-  const body = Buffer.from(sirets.map(siret => JSON.stringify({ _action: action, siret })).join('\n') + '\n')
-  let res: BulkResult
+const postBulk = async ({ axios, log }: Context, datasetId: string, body: Buffer | string, config: Record<string, any>): Promise<BulkResult> => {
   try {
-    res = (await withRetry(() => axios.post(`api/v1/datasets/${datasetId}/_bulk_lines`, body, { headers: { 'content-type': 'application/x-ndjson' } }), log)).data
+    return (await withRetry(() => axios.post(`api/v1/datasets/${datasetId}/_bulk_lines`, body, config), log)).data
   } catch (err: any) {
     // data-fair answers 400, with the same summary, when no line of the bulk was accepted
-    res = err.response?.data ?? err.data
+    const res = err.response?.data ?? err.data
     if (!res?.nbErrors) throw err
+    return res
+  }
+}
+
+const sendBulk = async (context: Context, datasetId: string, action: Action, sirets: string[]): Promise<BulkResult> => {
+  const body = Buffer.from(sirets.map(siret => JSON.stringify({ _action: action, siret })).join('\n') + '\n')
+  const res = await postBulk(context, datasetId, body, { headers: { 'content-type': 'application/x-ndjson' } })
+  if (sirets.length > geolocOptions.smallBulk && (res.nbErrors ?? 0) > (res.errors ?? []).length) {
+    // some errors are not listed: sent again in small bulks, a line already deleted is only missing
+    for (const chunk of chunks(sirets, geolocOptions.smallBulk)) await sendBulk(context, datasetId, action, chunk)
+    return res
   }
   checkBulk(res, `${action} in ${datasetId}`, true)
   return res
@@ -96,8 +109,9 @@ const sendBulk = async ({ axios, log }: Context, datasetId: string, action: Acti
  * which some deployments lower, the bulks are deferred: the lines have to be sent one by one.
  */
 const sendNow = async (context: Context, geoloc: Geoloc, datasetId: string, action: Action, sirets: string[]) => {
-  const size = geoloc.deferredBulks ? 1 : geolocOptions.smallBulk
-  const parallel = geoloc.deferredBulks ? geolocOptions.parallelLines : 1
+  const size = geoloc.deferredBulks ? 1 : action === 'delete' ? geolocOptions.groupLines : geolocOptions.smallBulk
+  // parallel bulks that write lines can be rejected by data-fair, an empty patch writes nothing
+  const parallel = geoloc.deferredBulks || action === 'patch' ? geolocOptions.parallelBulks : 1
   for (const group of chunks([...chunks(sirets, size)], parallel)) {
     await Promise.all(group.map(async chunk => {
       const res = await sendBulk(context, datasetId, action, chunk)
@@ -152,7 +166,7 @@ export const removeMaskedPositions = async (context: Context, geoloc: Geoloc, si
   const task = 'removal of the positions'
   await log.task(task)
   let nbDone = 0
-  for (const chunk of chunks(sirets, geolocOptions.smallBulk)) {
+  for (const chunk of chunks(sirets, geolocOptions.groupLines)) {
     if (isStopped()) return
     await deletePositions(context, geoloc, chunk)
     await refreshLines(context, geoloc, sireneId, chunk)
@@ -254,6 +268,17 @@ export const importPositions = async (context: Context, geoloc: Geoloc, sireneId
   let nbModified = 0
   let nbMissing = 0
 
+  const importBulk = async (lines: Record<string, any>[]) => {
+    const body = stringify(lines, { columns, header: true })
+    for (let attempt = 1; ; attempt++) {
+      const res = await postBulk(context, geoloc.id, body, { params: { async: true }, headers: { 'content-type': 'text/csv' } })
+      nbModified += (res.nbOk ?? 0) - (res.nbNotModified ?? 0)
+      // data-fair rejects with a 500 the lines of parallel bulks that got the same index: sent again, the accepted ones do not change
+      if (attempt < 5 && res.nbErrors && res.errors?.every(e => e.status === 500)) continue
+      return checkBulk(res, 'import of the positions')
+    }
+  }
+
   const importGroup = async (group: number) => {
     const toDelete: string[] = []
     const toSend: Record<string, any>[] = []
@@ -261,14 +286,13 @@ export const importPositions = async (context: Context, geoloc: Geoloc, sireneId
       if (includes(masked, line.siret)) toDelete.push(line.siret)
       else toSend.push(roundLine(line))
     }
-    for (const chunk of chunks(toDelete, geolocOptions.smallBulk)) await sendBulk(context, geoloc.id, 'delete', chunk)
+    for (const chunk of chunks(toDelete, geolocOptions.groupLines)) await sendBulk(context, geoloc.id, 'delete', chunk)
     nbMasked += toDelete.length
-    for (const chunk of chunks(toSend, geolocOptions.importBulk)) {
-      const body = stringify(chunk, { columns, header: true })
-      const res = (await withRetry(() => axios.post(`api/v1/datasets/${geoloc.id}/_bulk_lines`, body, { params: { async: true }, headers: { 'content-type': 'text/csv' } }), log)).data
-      checkBulk(res, 'import of the positions')
-      nbModified += res.nbOk - (res.nbNotModified ?? 0)
-    }
+    // each sender takes the next bulk of the same generator
+    const bulks = chunks(toSend, geolocOptions.importBulk)
+    await Promise.all(Array.from({ length: geolocOptions.parallelImports }, async () => {
+      for (const bulk of bulks) await importBulk(bulk)
+    }))
   }
 
   // one leading digit at a time, to hold only a part of the sirets in memory
@@ -280,7 +304,7 @@ export const importPositions = async (context: Context, geoloc: Geoloc, sireneId
     for await (const page of linesPages(axios, geoloc.id, { select: 'siret', size: 10000, siret_starts: digit })) {
       for (const { siret } of page.results) if (!includes(inFile, siret)) missing.push(siret)
     }
-    for (const chunk of chunks(missing, geolocOptions.smallBulk)) {
+    for (const chunk of chunks(missing, geolocOptions.groupLines)) {
       if (isStopped()) return false
       await deletePositions(context, geoloc, chunk)
       if (geoloc.extensionKey) await refreshLines(context, geoloc, sireneId, chunk)
@@ -356,7 +380,7 @@ export const propagatePositions = async (context: Context, geoloc: Geoloc, siren
           if (position && keys.some(k => differs(position[`${extensionKey}.${k}`], line[k]))) toRefresh.push(line.siret)
         }
       }
-      for (const chunk of chunks(toRefresh, geolocOptions.smallBulk)) {
+      for (const chunk of chunks(toRefresh, geolocOptions.groupLines)) {
         if (isStopped()) return
         await refreshLines(context, geoloc, sireneId, chunk)
       }
