@@ -259,33 +259,23 @@ describe('geolocation dataset', () => {
     assert.equal(platform.sirene.get(siret(1))?.[`${key}.qualite_xy`], '21')
   })
 
-  it('should refresh in parallel bulks, and never delete in parallel', async () => {
-    platform = fakePlatform({ parquet: [position(500)] })
+  it('should never send 2 bulks at the same time', async () => {
+    const importBulk = geolocOptions.importBulk
+    geolocOptions.importBulk = 1
+    platform = fakePlatform({ parquet: [position(500), position(501)] })
     for (let n = 1; n <= 400; n++) { platform.addGeoloc(n); platform.addSirene(n, 'P') }
-    await platform.run()
-    assert.deepEqual(platform.parallel, { 'sirene patch': geolocOptions.parallelBulks, 'geoloc delete': 1, 'geoloc upsert': 1 })
+    try { await platform.run() } finally { geolocOptions.importBulk = importBulk }
+    assert.deepEqual(platform.parallel, { 'sirene patch': 1, 'geoloc delete': 1, 'geoloc upsert': 1 })
     assert.equal([...platform.sirene.values()].filter(l => lat(l) !== undefined).length, 0)
-    assert.deepEqual([...platform.geoloc.keys()], [siret(500)])
+    assert.deepEqual([...platform.geoloc.keys()], [siret(500), siret(501)])
   })
 
-  for (const importBulk of [1, 2]) {
-    it(`should import in parallel bulks of ${importBulk} and send again the ones rejected by a conflict`, async () => {
-      const previous = geolocOptions.importBulk
-      geolocOptions.importBulk = importBulk
-      platform = fakePlatform({ parquet: Array.from({ length: 6 }, (_, i) => position(i + 1)), conflicts: 3 })
-      platform.addSirene(9, 'P')
-      try { await platform.run() } finally { geolocOptions.importBulk = previous }
-      assert.equal(platform.geoloc.size, 6)
-      assert.equal(platform.parallel['geoloc upsert'], 2 / importBulk)
-      assert.ok(platform.logs.some(l => l.includes('6 positions created or modified')))
-    })
-  }
-
-  it('should give up when a bulk is always rejected', async () => {
+  it('should stop at the first bulk rejected by data-fair, without sending it again', async () => {
     platform = fakePlatform({ parquet: [position(1), position(2)], conflicts: 100 })
     platform.addSirene(9, 'P')
     await assert.rejects(platform.run(), /lines rejected by data-fair/)
     assert.equal(platform.meta.extras.sireneGeoloc.nextStep, 0)
+    assert.equal(platform.calls.filter(c => c.startsWith('geoloc upsert')).length, 1)
   })
 
   it('should send again in small bulks the deletions whose errors are not all listed', async () => {

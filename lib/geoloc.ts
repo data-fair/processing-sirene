@@ -45,10 +45,7 @@ export const geolocOptions = {
   smallBulk: 50,
   /** lines deleted or refreshed between two checks of the stop, deleted in a single bulk */
   groupLines: 1000,
-  /** data-fair waits for Elasticsearch about every 60 Sirene lines, whatever the size of the bulks: only parallel ones go faster */
-  parallelBulks: 5,
-  importBulk: 5000,
-  parallelImports: 4,
+  importBulk: 10000,
   saveEveryGroups: 20,
   /** an import that takes longer goes on at the next run, so that the daily update is not delayed */
   importMaxMs: 10 * 60 * 60 * 1000,
@@ -110,13 +107,10 @@ const sendBulk = async (context: Context, datasetId: string, action: Action, sir
  */
 const sendNow = async (context: Context, geoloc: Geoloc, datasetId: string, action: Action, sirets: string[]) => {
   const size = geoloc.deferredBulks ? 1 : action === 'delete' ? geolocOptions.groupLines : geolocOptions.smallBulk
-  // parallel bulks that write lines can be rejected by data-fair, an empty patch writes nothing
-  const parallel = geoloc.deferredBulks || action === 'patch' ? geolocOptions.parallelBulks : 1
-  for (const group of chunks([...chunks(sirets, size)], parallel)) {
-    await Promise.all(group.map(async chunk => {
-      const res = await sendBulk(context, datasetId, action, chunk)
-      if (res.nbOk && !res.indexedAt) throw new Error(`data-fair deferred the ${action} of ${chunk.length} lines in ${datasetId}`)
-    }))
+  // never in parallel: several bulks at the same time on a dataset overload the platform
+  for (const chunk of chunks(sirets, size)) {
+    const res = await sendBulk(context, datasetId, action, chunk)
+    if (res.nbOk && !res.indexedAt) throw new Error(`data-fair deferred the ${action} of ${chunk.length} lines in ${datasetId}`)
   }
 }
 
@@ -268,17 +262,6 @@ export const importPositions = async (context: Context, geoloc: Geoloc, sireneId
   let nbModified = 0
   let nbMissing = 0
 
-  const importBulk = async (lines: Record<string, any>[]) => {
-    const body = stringify(lines, { columns, header: true })
-    for (let attempt = 1; ; attempt++) {
-      const res = await postBulk(context, geoloc.id, body, { params: { async: true }, headers: { 'content-type': 'text/csv' } })
-      nbModified += (res.nbOk ?? 0) - (res.nbNotModified ?? 0)
-      // data-fair rejects with a 500 the lines of parallel bulks that got the same index: sent again, the accepted ones do not change
-      if (attempt < 5 && res.nbErrors && res.errors?.every(e => e.status === 500)) continue
-      return checkBulk(res, 'import of the positions')
-    }
-  }
-
   const importGroup = async (group: number) => {
     const toDelete: string[] = []
     const toSend: Record<string, any>[] = []
@@ -288,11 +271,12 @@ export const importPositions = async (context: Context, geoloc: Geoloc, sireneId
     }
     for (const chunk of chunks(toDelete, geolocOptions.groupLines)) await sendBulk(context, geoloc.id, 'delete', chunk)
     nbMasked += toDelete.length
-    // each sender takes the next bulk of the same generator
-    const bulks = chunks(toSend, geolocOptions.importBulk)
-    await Promise.all(Array.from({ length: geolocOptions.parallelImports }, async () => {
-      for (const bulk of bulks) await importBulk(bulk)
-    }))
+    for (const chunk of chunks(toSend, geolocOptions.importBulk)) {
+      const body = stringify(chunk, { columns, header: true })
+      const res = await postBulk(context, geoloc.id, body, { params: { async: true }, headers: { 'content-type': 'text/csv' } })
+      checkBulk(res, 'import of the positions')
+      nbModified += (res.nbOk ?? 0) - (res.nbNotModified ?? 0)
+    }
   }
 
   // one leading digit at a time, to hold only a part of the sirets in memory
